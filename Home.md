@@ -1,3 +1,125 @@
+## 5) **Question 5: Object oriented programming **
+
+How have you used polymorphism to enable extensibility in a large codebase
+
+### 1) **Theory: Necessary Foundational Knowledge**
+
+#### Maven Project and CI/CD Pipelines Overview
+Maven is a build tool widely used in Java-based projects, primarily for dependency management and automating the build lifecycle (e.g., compiling code, running tests, packaging, and deploying artifacts).
+
+**CI/CD pipelines** enable software development teams to automate the building, testing, and deployment of applications. By integrating with source control systems like Git, CI/CD pipelines provide fast feedback and ensure continuous delivery of high-quality code.
+
+To properly configure a Maven-based CI/CD pipeline, a lead software engineer must understand:
+1. **Maven Basics**:
+   - Maven uses a central configuration file (`pom.xml`) for defining dependencies, plugins, build lifecycle, and project metadata.
+2. **Maven Lifecycle**:
+   - **Clean**: Cleans project files, such as `target` folder.
+   - **Validate**: Validates the project structure and configuration.
+   - **Compile**: Compiles Java code.
+   - **Test**: Runs unit tests with frameworks like JUnit or TestNG.
+   - **Package**: Packages the compiled code into a deployable format (e.g., JAR/WAR).
+   - **Verify**: Runs integration tests to verify the project.
+   - **Install**: Installs the artifact into the local repository.
+   - **Deploy**: Deploys the final build to remote repositories or storage solutions, like Nexus or Artifactory.
+3. **CI Tools**:
+   - Popular CI tools: **Jenkins**, **GitHub Actions**, **GitLab CI/CD**, **CircleCI**, **Travis CI**, etc.
+   - These tools are often used to automatically fetch, build, test, and deploy updated code whenever changes are pushed to a server.
+4. **Plugins**:
+   - Plugins extend Maven's functionality and dictate how certain phases of the build lifecycle will be executed.
+   - Example plugins: `maven-surefire-plugin` (unit testing), `maven-compiler-plugin` (Java compilation), `maven-release-plugin`, and `maven-deploy-plugin`.
+
+---
+
+### 2) **An Excellent Response from a Lead Software Engineer**
+
+> "I recently worked on configuring a Maven-based microservices project with a CI/CD pipeline in a complex environment where deployment had multiple moving parts across staging, QA, and production environments. Here's how I approached it:  
+
+---
+
+#### **Step 1: Configure Maven Project**
+1. First, we chose a Maven archetype to set up a new project:
+   - We used `maven-archetype-quickstart` for its simplicity when setting up new microservices.
+   - Although we considered some advanced archetypes, the project requirements were microservices-focused, and we tweaked the `pom.xml` file for specific configurations.
+2. Configurations:
+   - Configured common dependencies in the parent `pom.xml`. This included dependencies like `Spring Boot` and testing libraries like `JUnit` and `Mockito`.
+   - Configured the `maven-surefire-plugin` for running unit tests (defined the test classes and test resources).
+   - Used profiles in `pom.xml` for different build configurations (like dev, staging, production):
+     ```xml
+     <profile>
+         <id>production</id>
+         <build>
+             <plugins>
+                <plugin>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.0.0-M5</version>
+                    <configuration>
+                        <!-- Exclude integration tests -->
+                        <excludes>
+                            <exclude>**/IT*.java</exclude> 
+                        </excludes>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                </plugin>
+             </plugins>
+         </build>
+     </profile>
+     ```
+3. Used **`maven-assembly-plugin`** for creating fat JARs for standalone execution.
+4. Applied **`maven-deploy-plugin`** to configure deployments to a Nexus repository for centralized artifact management.
+
+---
+
+#### **Step 2: Set Up CI in a Complex Environment**
+  - We used **Jenkins** for our CI pipeline. Here's what the setup looked like:
+    1. **Webhook Integration**: Configured webhooks from the Git repository (Bitbucket/GitHub) to trigger jobs automatically when code is pushed to specific branches.
+    2. **Pipeline Steps**:
+        - A cron job to periodically fetch updates or trigger builds on commit.
+        - `build` stage: Run Maven's `clean install` to compile code and execute unit tests (`mvn clean install`).
+        - `test` stage: Use `mvn test` to execute unit and integration tests via the configured `maven-surefire-plugin` and `maven-failsafe-plugin`.
+        - `package` stage: Build a deployable JAR/WAR file through Maven’s `package` phase.
+        - `artifact deployment` stage: Deploy artifacts using `mvn deploy` to Nexus artifact repository. A script was added to also push the versioned Docker image to our Docker registry for microservice deployments.
+    3. **Testing**: The pipeline deployed builds to a staging server and used a test automation suite to validate the deployment.
+    4. **Notification**: Configured Slack notifications for pipeline success/failure statuses.
+
+---
+
+#### **Challenges Encountered and Resolutions**
+- **Challenge 1: Dependency Management**  
+We initially faced issues with transitive dependencies conflicting with each other due to usage of different Spring Boot dependencies across services. To address this, I introduced a **Bill of Materials (BOM)** file to enforce consistent dependency versions across all microservices.
+
+- **Challenge 2: Slow Build Times**  
+Our build times were too high because every CI run included downloading the dependencies. To optimize this, I configured Jenkins to use a pre-warmed Maven repository (by mounting a shared volume with the local `.m2/repository` cache). This reduced build times by ~30%.
+
+- **Challenge 3: Managing Environments**  
+Dealing with different dev, QA, and production configurations (e.g., database credentials, logging levels) was tricky. I used Maven’s `profile` feature to package environment-specific configurations, coupled with `maven-resources-plugin` to filter properties dynamically based on the profile.
+
+- **Challenge 4: Large Pipelines**  
+We needed reporting for builds, tests, and deployments to avoid debugging issues manually. This was resolved by integrating **JUnit reports plugin** into Jenkins to generate XML reports visible in the CI dashboard.
+
+Overall, this approach resulted in seamless continuous integration and delivery, consistent builds, and much-improved turnaround times."
+
+---
+
+### 3) **A Bad Response from a Bad Candidate**
+
+> "I recently worked on configuring a Maven project in a CI/CD pipeline, and it was really simple. I just created a `pom.xml` file with the necessary dependencies, and then I hooked it into Jenkins so it could compile and test everything. I don’t remember the specific plugins I used, but I think I might have used the maven compiler plugin. As for challenges, I don’t recall any major issues. I guess I just had to fix a couple of errors in the pom.xml file. I also used a thread sleep for some delays when there were problems, but overall, it worked well."
+
+---
+
+### Comparison of Answers
+
+#### Why the Excellent Answer is Good:
+1. **Thorough and Specific**:
+   - Clearly describes the application's use case (a financial transactions system and high-frequency trading application).
+   - Provides in-depth details about the Maven configuration (plugins, profiles, etc.) and CI pipeline steps.
+   - Breaks the problem down into smaller subproblems and gives actionable solutions to each.
+2. **Demonstrates CI/CD Knowledge**:
+   - Explains how Maven, Jenkins, and related tools were used to automate the build and deploy processes.
+   - Plugged IT patterns like BOM file Standard harness deps etc **---
+
 ## 4) **Question 4: Maven project configuration**
 
 How did you configure a Maven project with CI or CD pipelines in a complex environment What plugins or archetypes did you use
