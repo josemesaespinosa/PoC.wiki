@@ -1,9 +1,6 @@
-Certainly! Let's break down the theory, an excellent response from a lead software engineer, and a bad response for the question:  
-**"Describe the main design considerations you would take into account when creating your own garbage collector for the JVM."**
+### 1) **Question 1: Garbage collector**
+Describe the main design considerations you would take into account when creating your own garbage collector for the JVM
 
----
-
-### 1) **Theory: Necessary foundational knowledge**
 To answer this question in-depth, we need an understanding of garbage collection (GC), JVM memory layout, and performance trade-offs. Key points include:
 
 #### **a) Basics of Garbage Collection**
@@ -79,7 +76,7 @@ Certainly! Here's the requested response structured into the **theory**, an **ex
 
 ---
 
-### 1) **Theory: Necessary foundational knowledge**
+### 1) **Question 2: Producer consumer**
 Describe a real-world scenario where you implemented the producer-consumer pattern in Java What challenges did you face and how did you resolve them
 
 #### **Producer-Consumer Pattern Overview**
@@ -154,3 +151,103 @@ Describe a real-world scenario where you implemented the producer-consumer patte
 ---
 
 This structure ensures you demonstrate technical knowledge, problem-solving ability, and real-world experience. A thoughtful and methodical answer is essential to standing out in a lead software engineer interview.
+
+### 3) Question 3 - Multithreading
+
+Have you ever encountered resource starvation or deadlock in a multithreaded Java application How did you detect and resolve it
+
+---
+
+## 1) **Theory: Necessary Foundational Knowledge**
+
+#### **Explanation of Resource Starvation and Deadlock**
+- **Resource Starvation**:
+  - Happens when one or more threads are unable to access the resources they need because other higher-priority threads monopolize resources.
+  - Common causes:
+    - Priority inversion: Lower priority threads cannot execute because higher-priority threads continually preempt them.
+    - An unbalanced resource allocation mechanism (e.g., a thread hogging a lock or CPU).
+  - Consequence: The starving thread may never make progress, negatively impacting application performance or user experience.
+
+- **Deadlock**:
+  - Occurs when two or more threads are waiting for each other's resources, creating a circular dependency where no thread can continue execution.
+  - Example scenario: Thread 1 locks resource A and waits for resource B, while thread 2 locks resource B and waits for resource A. Neither can proceed because both are waiting for resources held by the other—causing application freeze.
+
+#### **How to Detect Resource Starvation and Deadlocks**
+1. **For Resource Starvation**:
+   - Analyze thread states using tools like Java Mission Control, VisualVM, or thread dumps.
+   - Look for threads waiting indefinitely, with other threads constantly monopolizing resources.
+   - Monitor CPU and thread priorities. If some threads are consuming the majority of CPU time while others are waiting, you likely have priority inversion.
+   
+2. **For Deadlocks**:
+   - Deadlocks can be detected through:
+     - Thread dumps to check for threads that are "Blocked" or "Waiting" with locked objects and unable to proceed.
+     - Using tools like `jconsole` or JDK’s `jstack` to identify circular dependencies and held locks.
+     - Java provides a built-in `ThreadMXBean` API, which has a `findDeadlockedThreads()` method to programmatically detect deadlocks.
+
+#### **Common Strategies to Resolve or Prevent These Issues**
+1. **To Resolve Resource Starvation**:
+   - Use fair resource allocation policies (e.g., with a `Fair` lock like `ReentrantLock(true)`) to ensure threads that have been waiting longer are prioritized.
+   - Optimize thread pool configurations to ensure appropriate thread prioritization and prevent certain tasks from monopolizing threads.
+   - Implement backpressure for resource-heavy threads or processes.
+
+2. **To Resolve Deadlocks**:
+   - **Avoid circular dependencies**: Ensure locks are acquired in a consistent order across threads.
+   - Use **tryLock()** with a timeout (from `java.util.concurrent.locks.ReentrantLock`) to avoid indefinite blocking.
+   - Limit the number of locks each thread acquires.
+   - Apply the **wait-notify** mechanism instead of long lock chains.
+   - Use higher-level constructs like semaphores or synchronization primitives that don’t rely on manual lock handling.
+   - Use built-in deadlock detection with the `ThreadMXBean` API and log messages to facilitate debugging.
+
+---
+
+### 2) **An Excellent Response from a Lead Software Engineer**
+
+> "Yes, I have encountered both resource starvation and deadlocks in different Java applications. Let me give you two examples:  
+>  
+> **Scenario 1: Deadlock in a Financial Transactions System**  
+> I worked on a financial transaction system where multiple threads handled operations like transferring money between accounts. Each thread would lock account objects in order to process transactions, e.g., locking the sender’s account first, then the receiver’s account.  
+>  
+> We encountered a deadlock scenario when Thread A locked Account 1 first and waited to acquire a lock on Account 2, while Thread B locked Account 2 first and waited to acquire a lock on Account 1. Both threads deadlocked because they couldn’t proceed without acquiring the other lock. 
+>  
+> **Detection and Resolution**:  
+> - I used the `ThreadMXBean` API to identify deadlocked threads and the locks they were waiting on. This clearly showed the cyclical dependency between Account 1 and Account 2.  
+> - To resolve it, I changed the locking strategy so that all threads locked accounts in the same order (e.g., always lock the account with the smaller account ID first). By fixing the lock acquisition order globally, we eliminated circular dependency. Additionally, we wrapped locking operations in a bounded timeout using `tryLock()` to fail gracefully instead of getting stuck.  
+>  
+> **Scenario 2: Resource Starvation in a High-Frequency Trading System**  
+> In a different project involving low-latency high-frequency trading, we ran into resource starvation. A thread responsible for processing low-priority data was consistently lagging behind because high-priority threads occupied the CPU most of the time.  
+>  
+> **Detection and Resolution**:  
+> - I detected this by monitoring thread priorities and CPU usage using Java Mission Control. The low-priority thread was consistently starved of CPU time.  
+> - To fix this, I introduced fair thread scheduling by switching to a thread pool using `Executors.newFixedThreadPool()` and configuring explicit priorities for critical and non-critical tasks. Additionally, I used a `PriorityBlockingQueue` to ensure that lower-priority tasks could eventually proceed when higher-priority tasks were exhausted.  
+>  
+> These experiences taught me the importance of profiling, identifying root causes, and designing resilient thread locking and scheduling policies. Since then, I heavily rely on reusable concurrent classes in the `java.util.concurrent` package to avoid such issues while maintaining performance and scalability."
+
+---
+
+### 3) **A Bad Response from a Bad Candidate**
+
+> "Yes, I’ve experienced deadlocks before. It was in an application where we had multiple threads trying to access shared resources and they would sometimes freeze. I eventually figured out it was because the threads were locking each other, but I don’t really know what caused it. I just added some `try` and `catch` blocks to make sure it didn’t crash.  
+> 
+> One time, we also ran into an issue where other threads just stopped running out of nowhere because other threads were taking too many resources. I increased the thread pool size to deal with it, and it seemed to work for a while. But I think we would need to rewrite the code to fix it properly." 
+
+---
+
+### Comparison of Responses
+
+#### Why the Excellent Response is Good:
+1. **Concrete Real-World Examples**: It includes detailed descriptions of two different problems encountered (deadlock and resource starvation) in real scenarios—financial transactions and high-frequency trading.
+2. **Clear Debugging Steps**: The response explains how the problems were detected using tools like `ThreadMXBean` and Java Mission Control, which shows expertise in uncovering threading issues.
+3. **Root Cause Analysis**: The candidate demonstrates a clear ability to analyze the root cause and explain the reasoning behind the issues (e.g., deadlock caused by circular dependency, starvation caused by uneven CPU allocation).
+4. **Practical Solutions**: Offers concrete, best practice solutions like using ordered locking, `tryLock()`, fair thread scheduling, PriorityBlockingQueue, and thread pool tuning to prevent and solve issues.
+5. **Demonstrates Learning**: Shows that the engineer has learned from these issues and now applies safeguards in future code.
+
+#### Why the Bad Response is Bad:
+1. **Lack of Specificity**: The candidate does not provide clear details about the scenarios in which the issues occurred or describe the systems involved.
+2. **Poor Debugging Skills**: The explanation of how the issue was identified is vague and lacks mention of useful tools or steps for detection.
+3. **No Root Cause Analysis**: The candidate doesn’t explain why the problems occurred. Simply adding `try-catch` blocks or increasing thread pool size doesn’t address the deadlock or resource starvation problem at its core.
+4. **Failure to Differentiate Issues**: The candidate doesn’t address the differences between resource starvation and deadlock or demonstrate understanding of proper prevention or resolution strategies.
+5. **Short-Term Thinking**: The "solution" provided (randomly increasing thread pool size or adding try-catch) may appear to work temporarily but doesn’t offer scalable or maintainable fixes.
+
+---
+
+This structured format shows both technical ability and problem-solving maturity—qualities that recruiters highly value in a lead software engineer.
